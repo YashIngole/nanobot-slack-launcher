@@ -67,18 +67,22 @@ running on a live Slack workspace.
 
 ### 1. Create the throwaway Slack app
 
-In <https://api.slack.com/apps> → **Create New App** → *From scratch*, in your dev
-workspace:
+**Fastest:** <https://api.slack.com/apps> → **Create New App** → **From an app
+manifest** → pick your dev workspace → paste [`slack/app-manifest.example.yml`](slack/app-manifest.example.yml)
+→ **Create** → **Install to Workspace**. The manifest sets Socket Mode, the bot
+scopes, the event subscriptions, and the DM (Messages) tab for you.
 
-- **Socket Mode** → enable it. Create an **App-Level Token** with scope
-  `connections:write` → this is your `xapp-…` token (`SLACK_APP_TOKEN`).
-- **OAuth & Permissions** → add Bot Token Scopes:
-  `app_mentions:read`, `chat:write`, `reactions:write`, `files:read`, `files:write`,
-  `channels:history`, `groups:history`, `im:history`, `mpim:history`.
-  Install to workspace → copy the **Bot User OAuth Token** `xoxb-…` (`SLACK_BOT_TOKEN`).
-- **Event Subscriptions** → subscribe to bot events: `app_mention`, `message.im`,
-  `message.channels`.
-- (Optional) **App Home** → enable the *Messages* tab so users can DM the bot.
+Then grab the two tokens:
+
+- `SLACK_BOT_TOKEN` — **OAuth & Permissions** → *Bot User OAuth Token* (`xoxb-…`).
+- `SLACK_APP_TOKEN` — **Basic Information** → *App-Level Tokens* → **Generate Token
+  & Scopes** → add `connections:write` → create (`xapp-…`). App-level tokens can't
+  live in a manifest, so you create this one by hand. Socket Mode needs it.
+
+(Manual route, if you'd rather not use the manifest: create *From scratch*, enable
+Socket Mode + the App-Level Token, add the same bot scopes under OAuth & Permissions,
+and subscribe to `app_mention` / `message.im` / `message.channels` under Event
+Subscriptions. The manifest just does all of that in one paste.)
 
 ### 2. Fill the shared secrets
 
@@ -92,6 +96,7 @@ cp .env.example .env
 ```sh
 cp personas/flow-testing/secrets.env.example personas/flow-testing/secrets.env
 # edit it: SLACK_BOT_TOKEN=xoxb-…   SLACK_APP_TOKEN=xapp-…
+#          WEBUI_TOKEN=<long random>   (flow-testing enables the WebUI; see below)
 ```
 
 ### 4. Launch
@@ -186,12 +191,54 @@ in the committed overlay, not in `secrets.env`.)
 
 ---
 
+## WebUI (optional, per plugin)
+
+nanobot ships a browser WebUI (chat console with live streaming, threads, settings)
+— it's already built into the image. It's served by the `websocket` channel on
+**8765** and runs *alongside* Slack in the same container, so it doubles as an
+operator console for the same agent/workspace.
+
+It's **opt-in per plugin.** A plugin enables it by adding a `channels.websocket` block
+to its overlay (the `flow-testing` example already does):
+
+```jsonc
+"channels": {
+  "websocket": {
+    "enabled": true,
+    "host": "0.0.0.0",
+    "port": 8765,
+    "token": "${WEBUI_TOKEN}",
+    "websocketRequiresToken": true
+  }
+}
+```
+
+When `run.sh` sees `websocket.enabled: true` it layers `docker-compose.webui.yml`
+(which publishes the port) and requires `WEBUI_TOKEN` in the plugin's `secrets.env`.
+Open it at `http://localhost:8765/`.
+
+**Auth, precisely:** the static UI page loads without a token, but the live agent
+connection (the WebSocket) requires `WEBUI_TOKEN` (`websocketRequiresToken: true`).
+The token is the real gate on *driving* the bot — so still keep `8765` on localhost
+or a trusted network, don't expose it to the open internet.
+
+`readonly-ops` leaves the WebUI off — a Slack-only plugin doesn't publish `8765` at all.
+
 ## Ports & health
 
 - `18790` — gateway health, exact path **`GET /health`** → `200 {"status":"ok"}`.
-  Published by default.
-- `8765` — optional WebUI/WebSocket. To use it, publish the port in
-  `docker-compose.yml` **and** set `channels.websocket.host: "0.0.0.0"` in config.
+  Published by default (host port overridable with `NB_HEALTH_PORT`).
+- `8765` — WebUI/WebSocket, published only when the plugin enables `channels.websocket`
+  (host port overridable with `NB_WEBUI_PORT`).
+
+**Running several plugins at once** → the host ports collide unless you vary them:
+
+```sh
+NB_HEALTH_PORT=18791 NB_WEBUI_PORT=8766 ./run.sh readonly-ops sonnet
+```
+
+(The in-container healthcheck always uses 18790 internally, so it's unaffected; the
+host port is only for reaching it from your machine.)
 
 ---
 

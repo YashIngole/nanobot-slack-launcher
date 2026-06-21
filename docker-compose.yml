@@ -19,8 +19,8 @@ services:
     volumes:
       - ./.runtime/${PLUGIN:-flow-testing}/nbhome:/data/nbhome
     ports:
-      - "18790:18790"               # gateway /health
-      # - "8765:8765"               # WebUI/WebSocket; also needs channels.websocket.host: "0.0.0.0"
+      - "${NB_HEALTH_PORT:-18790}:18790"   # gateway /health (set NB_HEALTH_PORT to run several plugins at once)
+      # WebUI port (8765) is added by docker-compose.webui.yml when the plugin enables channels.websocket
     restart: unless-stopped
     stop_signal: SIGINT             # graceful shutdown is on SIGINT only; SIGTERM is ignored by PID-1 python
     stop_grace_period: 30s

@@ -1,0 +1,57 @@
+# Slack app manifest for a nanobot-slack-launcher plugin.
+#
+# Create the app: https://api.slack.com/apps  ->  "Create New App"  ->  "From an app manifest"
+#   1. pick your dev workspace
+#   2. paste this YAML (rename `flow-testing` to your plugin if different)
+#   3. Create -> Install to Workspace
+#
+# Then collect the two tokens (one is NOT in this manifest — see note):
+#   - SLACK_BOT_TOKEN  = "OAuth & Permissions" -> Bot User OAuth Token (xoxb-...)
+#   - SLACK_APP_TOKEN  = "Basic Information" -> App-Level Tokens -> Generate Token & Scopes
+#                        -> add scope `connections:write` -> create -> (xapp-...)
+#     ^ App-Level Tokens canNOT be declared in a manifest; create it by hand after install.
+#     Socket Mode needs it.
+#
+# Put both in personas/<plugin>/secrets.env. Use a THROWAWAY app in your own dev
+# workspace — never a production bot.
+
+display_information:
+  name: flow-testing
+  description: Throwaway test bot for nanobot-slack-launcher (not for production)
+  background_color: "#2c2d30"
+
+features:
+  bot_user:
+    display_name: flow-testing
+    always_online: true
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true            # lets users DM the bot
+    messages_tab_read_only_enabled: false
+
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read                 # receive @-mentions
+      - chat:write                        # reply
+      - reactions:write                   # the "eyes"/"done" reactions nanobot adds
+      - files:read
+      - files:write
+      - channels:history                  # read context in public channels it's in
+      - groups:history                    # ... private channels
+      - im:history                        # ... DMs
+      - mpim:history                      # ... group DMs
+
+settings:
+  event_subscriptions:
+    bot_events:
+      - app_mention
+      - message.im
+      - message.channels
+      - message.groups
+      - message.mpim
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true               # outbound WebSocket — no public request URL needed
+  token_rotation_enabled: false

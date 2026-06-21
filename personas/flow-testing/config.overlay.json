@@ -8,6 +8,13 @@
     "slack": {
       "dm": { "policy": "open" },
       "groupPolicy": "mention"
+    },
+    "websocket": {
+      "enabled": true,
+      "host": "0.0.0.0",
+      "port": 8765,
+      "token": "${WEBUI_TOKEN}",
+      "websocketRequiresToken": true
     }
   },
   "tools": {

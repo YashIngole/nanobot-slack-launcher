@@ -61,10 +61,23 @@ fi
 
 echo "plugin=$PLUGIN  mode=$MODE  model=$SLUG  -> $RUN/nbhome/config.json"
 
+# WebUI is opt-in per plugin via channels.websocket.enabled in the overlay. When on,
+# layer the override compose file that publishes the WebUI port.
+COMPOSE="docker compose -f docker-compose.yml"
+WEBUI_ON=""
+if [ "$(jq -r '.channels.websocket.enabled // false' "$RUN/nbhome/config.json")" = "true" ]; then
+  COMPOSE="$COMPOSE -f docker-compose.webui.yml"
+  WEBUI_ON=1
+  if ! grep -hqs '^WEBUI_TOKEN=.' .env "$P/secrets.env"; then
+    echo "warning: channels.websocket is enabled but WEBUI_TOKEN is not set in .env or $P/secrets.env;" >&2
+    echo "         the gateway will fail fast at startup until you set it." >&2
+  fi
+fi
+
 # Build the image once if it isn't present yet.
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   echo "image $IMAGE not found — building from upstream nanobot (one-time, multi-minute)..."
-  PLUGIN="$PLUGIN" docker compose build
+  PLUGIN="$PLUGIN" $COMPOSE build
 fi
 
 export PLUGIN MODE
@@ -72,4 +85,5 @@ export PLUGIN MODE
 # RENDER_ONLY=1 stops here (config rendered + image ensured), for `make up-detached`.
 [ -n "${RENDER_ONLY:-}" ] && { echo "rendered only (RENDER_ONLY set); not starting"; exit 0; }
 
-exec docker compose -p "nb-$PLUGIN" up
+[ -n "$WEBUI_ON" ] && echo "WebUI: http://localhost:${NB_WEBUI_PORT:-8765}/   (live chat connects with ?token=<WEBUI_TOKEN>)"
+exec $COMPOSE -p "nb-$PLUGIN" up

@@ -1,0 +1,4 @@
+services:
+  nanobot:
+    ports:
+      - "${NB_WEBUI_PORT:-8765}:8765"   # WebUI + live WebSocket; layered in by run.sh when the plugin enables channels.websocket
