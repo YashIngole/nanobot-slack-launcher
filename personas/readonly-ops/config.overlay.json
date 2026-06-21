@@ -1,0 +1,24 @@
+{
+  "agents": {
+    "defaults": {
+      "botName": "readonly-ops"
+    }
+  },
+  "channels": {
+    "slack": {
+      "dm": {
+        "policy": "allowlist",
+        "allowFrom": ["U0123456789"]
+      },
+      "groupPolicy": "allowlist",
+      "groupAllowFrom": ["C0123456789"]
+    }
+  },
+  "tools": {
+    "mcpServers": {
+      "proxy": {
+        "enabledTools": ["k8s_get", "grafana_query", "logs_search"]
+      }
+    }
+  }
+}

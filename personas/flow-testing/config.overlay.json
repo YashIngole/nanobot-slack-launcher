@@ -1,0 +1,20 @@
+{
+  "agents": {
+    "defaults": {
+      "botName": "flow-testing"
+    }
+  },
+  "channels": {
+    "slack": {
+      "dm": { "policy": "open" },
+      "groupPolicy": "mention"
+    }
+  },
+  "tools": {
+    "mcpServers": {
+      "proxy": {
+        "enabledTools": ["*"]
+      }
+    }
+  }
+}

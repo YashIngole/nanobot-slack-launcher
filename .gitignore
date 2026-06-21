@@ -1,0 +1,9 @@
+# secrets — never commit
+.env
+personas/*/secrets.env
+
+# rendered per-plugin config + workspace volumes
+.runtime/
+
+# os cruft
+.DS_Store

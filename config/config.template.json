@@ -1,0 +1,59 @@
+{
+  "gateway": {
+    "host": "0.0.0.0",
+    "port": 18790
+  },
+  "providers": {
+    "openrouter": {
+      "apiKey": "${OPENROUTER_API_KEY}"
+    }
+  },
+  "modelPresets": {
+    "primary": {
+      "provider": "openrouter",
+      "model": "__MODEL__",
+      "contextWindowTokens": 200000
+    }
+  },
+  "agents": {
+    "defaults": {
+      "modelPreset": "primary",
+      "workspace": "/data/nbhome/workspace",
+      "maxConcurrentSubagents": 1,
+      "maxToolIterations": 200,
+      "dream": {
+        "enabled": false
+      }
+    }
+  },
+  "channels": {
+    "slack": {
+      "enabled": true,
+      "mode": "socket",
+      "botToken": "${SLACK_BOT_TOKEN}",
+      "appToken": "${SLACK_APP_TOKEN}",
+      "dm": {
+        "enabled": true,
+        "policy": "open",
+        "allowFrom": []
+      },
+      "groupPolicy": "mention",
+      "groupAllowFrom": []
+    }
+  },
+  "tools": {
+    "exec": {
+      "enable": false
+    },
+    "mcpServers": {
+      "proxy": {
+        "type": "streamableHttp",
+        "url": "${MCP_PROXY_URL}",
+        "headers": {
+          "Authorization": "Bearer ${MCP_PROXY_TOKEN}"
+        },
+        "enabledTools": ["*"]
+      }
+    }
+  }
+}

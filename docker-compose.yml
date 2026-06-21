@@ -1,0 +1,32 @@
+services:
+  nanobot:
+    # No upstream published image; build the pinned tag once, reuse across plugins.
+    build:
+      context: "https://github.com/HKUDS/nanobot.git#${NANOBOT_REF:-v0.2.1}"
+    image: nanobot-slack-launcher:0.2.1
+    container_name: nb-${PLUGIN:-flow-testing}
+    # Default CMD is ["status"]; `gateway` is the long-running command. No --host flag (host is in config.json).
+    command: ["gateway", "--config", "/data/nbhome/config.json", "--workspace", "/data/nbhome/workspace"]
+    env_file:
+      - .env
+      - personas/${PLUGIN:-flow-testing}/secrets.env
+    environment:
+      HOME: /data/nbhome            # writable mount; satisfies the read-only-rootfs entrypoint check
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./.runtime/${PLUGIN:-flow-testing}/nbhome:/data/nbhome
+    ports:
+      - "18790:18790"               # gateway /health
+      # - "8765:8765"               # WebUI/WebSocket; also needs channels.websocket.host: "0.0.0.0"
+    restart: unless-stopped
+    stop_signal: SIGINT             # graceful shutdown is on SIGINT only; SIGTERM is ignored by PID-1 python
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18790/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
